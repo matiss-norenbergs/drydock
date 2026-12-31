@@ -14,6 +14,7 @@ import { JobDialog } from "@/features/jobs/JobDialog";
 import { JobPanel } from "@/features/jobs/JobPanel";
 import { useJobs } from "@/features/jobs/useJobs";
 import { LogPanel } from "@/features/logs/LogPanel";
+import { UpdateControl } from "@/features/update/UpdateControl";
 
 export function App() {
   return (
@@ -76,6 +77,7 @@ function Dashboard() {
             running {running} / total {containers.length}
           </span>
         ) : null}
+        <UpdateControl />
       </header>
       <main className="min-h-0 flex-1 overflow-auto p-4">
         {error ? <ErrorText error={error} /> : null}

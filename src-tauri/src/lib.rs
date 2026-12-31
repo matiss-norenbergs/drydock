@@ -10,6 +10,7 @@ mod logs;
 mod model;
 mod output;
 mod process;
+mod update;
 mod watch;
 
 use commands::AppState;
@@ -19,6 +20,7 @@ pub fn run() {
     tracing_subscriber::fmt().with_target(false).init();
 
     let result = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::check_environment,
@@ -31,6 +33,8 @@ pub fn run() {
             commands::preview_job,
             commands::run_job,
             commands::cancel_job,
+            commands::check_update,
+            commands::install_update,
         ])
         .build(tauri::generate_context!());
 

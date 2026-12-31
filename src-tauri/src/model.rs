@@ -13,6 +13,24 @@ pub struct ToolStatus {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum UpdateCheck {
+    /// Development builds do not look for updates.
+    Disabled,
+    UpToDate,
+    Available {
+        version: String,
+        notes: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateProgress {
+    pub downloaded: u64,
+    pub total: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Environment {
     pub endpoint: Option<String>,
     pub engine: ToolStatus,

@@ -27,13 +27,36 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis",
+      "app",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDNjUyMEQyNkFENjM2NjgKUldSb050WnEwaUJsektOY3AzcG9uY053TGR1b3QrbDYrNExEQk5BdW8wWHo5R1ozcmVUTlNQSXcK",
+      "endpoints": [
+        "https://github.com/matiss-norenbergs/drydock/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

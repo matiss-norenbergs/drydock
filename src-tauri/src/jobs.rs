@@ -19,7 +19,14 @@ use crate::output::Lines;
 use crate::{git, process};
 
 #[derive(Default, Clone)]
-pub struct Locks(Arc<Mutex<HashSet<String>>>);
+pub struct Locks(Arc<Mutex<Held>>);
+
+#[derive(Default)]
+struct Held {
+    keys: HashSet<String>,
+    /// An app update is being installed, so nothing new may start.
+    installing: bool,
+}
 
 /// Held for the length of an operation; dropping it releases the project.
 pub struct LockGuard {
@@ -29,8 +36,14 @@ pub struct LockGuard {
 
 impl Locks {
     pub fn acquire(&self, key: String) -> Result<LockGuard> {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if !held.insert(key.clone()) {
+        let mut held = self.held();
+        if held.installing {
+            return Err(AppError::with_hint(
+                "Drydock is installing an update",
+                "Wait for it to finish.",
+            ));
+        }
+        if !held.keys.insert(key.clone()) {
             return Err(AppError::with_hint(
                 "another operation is still running here",
                 "Wait for it to finish, or cancel it.",
@@ -41,12 +54,39 @@ impl Locks {
             key,
         })
     }
+
+    /// Blocks every new operation, unless one is running already.
+    pub fn freeze(&self) -> Result<FreezeGuard> {
+        let mut held = self.held();
+        if held.installing {
+            return Err(AppError::new("an update is already being installed"));
+        }
+        if !held.keys.is_empty() {
+            return Err(AppError::with_hint(
+                "a job or container action is still running",
+                "Wait for it to finish, or cancel it, then install the update.",
+            ));
+        }
+        held.installing = true;
+        Ok(FreezeGuard(self.clone()))
+    }
+
+    fn held(&self) -> std::sync::MutexGuard<'_, Held> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+pub struct FreezeGuard(Locks);
+
+impl Drop for FreezeGuard {
+    fn drop(&mut self) {
+        self.0.held().installing = false;
+    }
 }
 
 impl Drop for LockGuard {
     fn drop(&mut self) {
-        let mut held = self.locks.0.lock().unwrap_or_else(PoisonError::into_inner);
-        held.remove(&self.key);
+        self.locks.held().keys.remove(&self.key);
     }
 }
 
@@ -372,6 +412,20 @@ async fn kill_tree(child: &mut tokio::process::Child) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn installing_an_update_and_operations_exclude_each_other() {
+        let locks = super::Locks::default();
+        let job = locks.acquire("project:a".into()).unwrap();
+        assert!(locks.freeze().is_err());
+        drop(job);
+
+        let freeze = locks.freeze().unwrap();
+        assert!(locks.acquire("project:a".into()).is_err());
+        assert!(locks.freeze().is_err());
+        drop(freeze);
+        assert!(locks.acquire("project:a".into()).is_ok());
+    }
+
     use super::*;
 
     #[test]

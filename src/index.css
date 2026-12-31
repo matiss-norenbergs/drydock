@@ -139,6 +139,17 @@ body {
   font-size: 11px;
 }
 
+.app-notes {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--eu-border-soft);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .app-toasts {
   position: fixed;
   right: 16px;

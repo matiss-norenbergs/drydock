@@ -16,8 +16,10 @@ use crate::jobs::{self, Jobs, Locks, Programs};
 use crate::logs;
 use crate::model::{
     Action, ContainerInfo, Environment, JobKind, JobPreview, ServiceCapability, ToolStatus,
+    UpdateCheck,
 };
 use crate::process;
+use crate::update;
 use crate::watch::{self, Watcher};
 
 #[derive(Default)]
@@ -28,6 +30,7 @@ pub struct AppState {
     pub jobs: Jobs,
     configs: Mutex<ConfigCache>,
     log_streams: Mutex<HashMap<u32, JoinHandle<()>>>,
+    pending_update: update::Pending,
 }
 
 impl AppState {
@@ -278,6 +281,42 @@ pub async fn run_job(
 pub async fn cancel_job(state: State<'_, AppState>, job_id: u32) -> Result<()> {
     state.jobs.cancel(job_id);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle, state: State<'_, AppState>) -> Result<UpdateCheck> {
+    if cfg!(debug_assertions) {
+        return Ok(UpdateCheck::Disabled);
+    }
+    let found = update::check(&app).await?;
+    state.pending_update.set(found.clone());
+    Ok(match found {
+        Some(update) => UpdateCheck::Available {
+            version: update.version,
+            notes: update.body,
+        },
+        None => UpdateCheck::UpToDate,
+    })
+}
+
+/// `version` is the one the user agreed to install.
+#[tauri::command]
+pub async fn install_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    version: String,
+) -> Result<()> {
+    let update = state
+        .pending_update
+        .get()
+        .filter(|update| update.version == version)
+        .ok_or_else(|| {
+            AppError::with_hint(
+                "that update is no longer on offer",
+                "Check for updates again.",
+            )
+        })?;
+    update::install(app, update, &state.locks).await
 }
 
 async fn engine_status(host: &str) -> (ToolStatus, Option<Engine>) {

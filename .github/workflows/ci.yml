@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # Tags are left to release.yml, which calls this workflow.
   push:
+    branches: ["**"]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,6 +37,7 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - run: node scripts/version.mjs check
       - run: pnpm install --frozen-lockfile
       # Type check and build. Tauri needs the built frontend to compile.
       - run: pnpm build

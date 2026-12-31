@@ -6,6 +6,10 @@ backend, and EVA-UI components in the Modern theme.
 
 ## Prerequisites
 
+Installers are on the
+[releases page](https://github.com/matiss-norenbergs/drydock/releases); see
+[Installing](#installing).
+
 To use it:
 
 - Docker (Docker Desktop or Docker Engine), running
@@ -28,7 +32,16 @@ If pnpm is not installed, put `npx pnpm@12.31.0` wherever the commands below say
 pnpm install                 # once
 pnpm tauri dev               # run with live reload
 pnpm tauri build --no-bundle # release program in src-tauri/target/release
-pnpm tauri build             # release program plus an unsigned installer
+pnpm tauri build             # release program plus installers
+```
+
+A full `pnpm tauri build` also signs the installers for the updater, so it needs
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the
+environment. Without the key, use `--no-bundle`, or build installers that cannot
+be published as updates:
+
+```sh
+pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
 The same checks CI runs:
@@ -48,6 +61,39 @@ that.
 
 To try the app by hand without touching your own containers, see
 [fixtures/demo-stack](fixtures/demo-stack/README.md).
+
+## Installing
+
+| System | File | Notes |
+| --- | --- | --- |
+| Windows | `-setup.exe` | Installs for your user only. SmartScreen warns about an unknown publisher: choose **More info**, then **Run anyway**. |
+| macOS | `.dmg`, Apple silicon (`aarch64`) or Intel (`x64`) | Not notarized, so the first launch is blocked. Open **System Settings › Privacy & Security** and choose **Open Anyway**. |
+| Linux | `.AppImage` or `.deb` | Both update themselves. Updating the `.deb` asks for your password. |
+
+## Updates
+
+A release build asks GitHub once at startup whether there is a newer version, and
+again when you choose **Check for updates**. Nothing is installed until you
+confirm, and not while a job or container action is running. Downloads are
+checked against the project's updater key. That key is not OS code signing.
+
+## Releasing
+
+One time: create an updater key with
+`pnpm tauri signer generate -w ~/.tauri/drydock.key`, add the Actions secrets
+`TAURI_SIGNING_PRIVATE_KEY` (the content of that file) and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and put the public key in
+`src-tauri/tauri.conf.json`. Back up the key and password: **without them,
+installed copies can never be updated again.**
+
+For each release:
+
+1. `node scripts/version.mjs 0.2.0`, commit, and push.
+2. `git tag -a v0.2.0 -m "What changed"`, then `git push origin v0.2.0`. The tag
+   message becomes the release notes shown in the app.
+3. When the Release workflow has passed, review the draft release on GitHub and
+   publish it. Installed copies see it only once it is published and not marked
+   as a pre-release.
 
 ## What the app can do to your containers
 
@@ -78,8 +124,9 @@ Compose files, and cannot rebuild or update containers started with `docker run`
 ### Where it connects
 
 `DOCKER_HOST` if set, otherwise the active Docker context. Only local endpoints
-are accepted. The app opens no network ports and makes no requests of its own;
-Docker and Git use the network when they pull.
+are accepted. The app opens no network ports. Its only requests of its own go to
+GitHub, to check for and download [updates](#updates); Docker and Git use the
+network when they pull.
 
 ### Trust
 
@@ -95,7 +142,7 @@ job.
   or updated, because their paths are Linux paths.
 - Variables that came from the terminal that started a project are not available
   to the app.
-- No installer signing and no self-update.
+- No OS code signing or notarization.
 
 ## License
 

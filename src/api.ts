@@ -130,3 +130,17 @@ export const onJobOutput = (handler: (output: { job_id: number; lines: string[] 
   listen<{ job_id: number; lines: string[] }>("job-output", (event) => handler(event.payload));
 export const onJobFinished = (handler: (finished: JobFinished) => void) =>
   listen<JobFinished>("job-finished", (event) => handler(event.payload));
+
+export type UpdateCheck =
+  | { status: "disabled" | "up_to_date" }
+  | { status: "available"; version: string; notes: string | null };
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+}
+
+export const checkUpdate = () => invoke<UpdateCheck>("check_update");
+export const installUpdate = (version: string) => invoke<void>("install_update", { version });
+export const onUpdateProgress = (handler: (progress: UpdateProgress) => void) =>
+  listen<UpdateProgress>("update-progress", (event) => handler(event.payload));
