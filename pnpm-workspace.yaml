@@ -1,0 +1,3 @@
+# Dependency install scripts are not run unless listed here.
+allowBuilds:
+  "@ui-sdk/core": false
