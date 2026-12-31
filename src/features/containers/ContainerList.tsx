@@ -109,14 +109,14 @@ function ProjectTable({
       <div className="eu-table-wrap">
         <table className="eu-table min-w-[1000px] table-fixed">
           <colgroup>
+            <col className="w-[18%]" />
+            <col className="w-[13%]" />
+            <col className="w-[11%]" />
+            <col className="w-[19%]" />
             <col className="w-[15%]" />
-            <col className="w-[12%]" />
-            <col className="w-[10%]" />
-            <col className="w-[13%]" />
-            <col className="w-[13%]" />
             <col className="w-[6%]" />
             <col className="w-[8%]" />
-            <col className="w-[23%]" />
+            <col className="w-[10%]" />
           </colgroup>
           <thead>
             <tr>

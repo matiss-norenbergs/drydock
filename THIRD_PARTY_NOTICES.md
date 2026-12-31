@@ -31,3 +31,7 @@ Apache License 2.0.
 ## Geist and Geist Mono
 
 SIL Open Font License 1.1, distributed through `@fontsource-variable`.
+
+## Lucide icons (`lucide-react`)
+
+ISC License.

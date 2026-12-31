@@ -78,15 +78,65 @@ body {
 
 .app-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
 }
 
 .eu-shell[data-fui] .app-actions .eu-btn {
   min-height: 0;
-  padding: 5px 7px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.app-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* Surface, border and shadow come from .eu-popover. */
+.eu-shell .app-menu {
+  min-width: 220px;
+  padding: 4px;
+}
+
+.app-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.app-menu-item .app-icon {
+  margin-top: 1px;
+}
+
+.app-menu-item[data-highlighted],
+.app-menu-item:focus-visible {
+  background: var(--eu-border-soft);
+  outline: none;
+}
+
+.app-menu-item[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.app-menu-item[aria-disabled="true"] .app-icon,
+.app-menu-item[aria-disabled="true"] .app-menu-label {
+  opacity: 0.45;
+}
+
+.app-menu-label,
+.app-menu-reason {
+  display: block;
+}
+
+.app-menu-reason {
+  color: var(--eu-muted);
+  font-size: 11px;
 }
 
 .app-toasts {

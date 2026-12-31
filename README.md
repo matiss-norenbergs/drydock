@@ -55,9 +55,9 @@ Control of Docker is close to administrator access to the computer.
 
 | Button | Effect |
 | --- | --- |
-| Start, Stop, Restart | Any container. Stop and Restart ask first. |
+| Start, Stop, Restart | Any container. Stop and Restart ask first. Restart is in the row's ⋯ menu, as are the three below. |
 | Rebuild | `up -d --build --no-deps <service>`, for services with a `build` section |
-| From scratch | `build --no-cache <service>`, then `up -d --no-deps <service>` |
+| Rebuild from scratch | `build --no-cache <service>`, then `up -d --no-deps <service>` |
 | Update | `build --pull` or `pull`, then `up -d --no-deps <service>`; optionally `git pull --ff-only` first |
 
 Rebuild and Update **replace containers**. Data written inside a container,
