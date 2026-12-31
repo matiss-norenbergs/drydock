@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::Deserialize;
 
@@ -245,9 +245,16 @@ pub fn service_config(
 /// A project's files and when each last changed.
 type ConfigKey = (String, Vec<(PathBuf, Option<SystemTime>)>);
 
-/// Remembers each project's services until one of its files changes.
+/// A failed read may pass by itself, such as after a timeout, so it is only
+/// remembered this long.
+const RETRY_FAILED_AFTER: Duration = Duration::from_secs(5);
+
+type Services = Result<HashMap<String, ServiceConfig>>;
+
+/// Remembers each project's services until one of its files changes. Failures
+/// are tried again after a short delay.
 #[derive(Default)]
-pub struct ConfigCache(HashMap<ConfigKey, Result<HashMap<String, ServiceConfig>>>);
+pub struct ConfigCache(HashMap<ConfigKey, (Services, Instant)>);
 
 impl ConfigCache {
     pub async fn service(&mut self, programs: &Programs, target: &Target) -> Result<ServiceConfig> {
@@ -260,14 +267,27 @@ impl ConfigCache {
             })
             .collect();
         let key = (target.project.clone(), files);
-        if !self.0.contains_key(&key) {
-            let read = read_config(programs, target).await;
-            self.0.insert(key.clone(), read);
-        }
-        service_config(
-            self.0[&key].as_ref().map_err(Clone::clone)?,
-            &target.service,
-        )
+        let services = match self.fresh(&key, Instant::now()) {
+            Some(remembered) => remembered.clone(),
+            None => {
+                let read = read_config(programs, target).await;
+                self.store(key, read.clone(), Instant::now());
+                read
+            }
+        };
+        service_config(&services?, &target.service)
+    }
+
+    /// What is remembered for `key`, unless it is a failure due for a retry.
+    fn fresh(&self, key: &ConfigKey, now: Instant) -> Option<&Services> {
+        let (services, read_at) = self.0.get(key)?;
+        let expired =
+            services.is_err() && now.saturating_duration_since(*read_at) >= RETRY_FAILED_AFTER;
+        (!expired).then_some(services)
+    }
+
+    fn store(&mut self, key: ConfigKey, services: Services, now: Instant) {
+        self.0.insert(key, (services, now));
     }
 
     pub fn clear(&mut self) {
@@ -679,6 +699,31 @@ mod tests {
         option.compose.as_mut().expect("compose").service = "--build".into();
         assert!(target(&[option], "shop", "--build").is_err());
         assert!(target(&[], "shop", "web").is_err());
+    }
+
+    #[test]
+    fn retries_failed_reads_but_keeps_successful_ones() {
+        let key = |project: &str| (project.to_string(), Vec::new());
+        let read_at = Instant::now();
+        let mut cache = ConfigCache::default();
+        cache.store(key("good"), Ok(HashMap::new()), read_at);
+        cache.store(key("bad"), Err(AppError::new("timed out")), read_at);
+
+        let soon = read_at + RETRY_FAILED_AFTER - Duration::from_millis(1);
+        assert!(cache.fresh(&key("bad"), soon).is_some_and(Result::is_err));
+
+        let due = read_at + RETRY_FAILED_AFTER;
+        assert!(cache.fresh(&key("bad"), due).is_none());
+        let much_later = read_at + Duration::from_secs(3600);
+        assert!(cache.fresh(&key("good"), much_later).is_some());
+
+        // A retry that works replaces the failure for good.
+        cache.store(key("bad"), Ok(HashMap::new()), due);
+        assert!(
+            cache
+                .fresh(&key("bad"), much_later)
+                .is_some_and(Result::is_ok)
+        );
     }
 
     #[test]
