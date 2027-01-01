@@ -10,6 +10,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use crate::error::{AppError, Result};
 use crate::jobs::Locks;
 use crate::model::UpdateProgress;
+use crate::window;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(20);
 /// So a stalled download cannot block jobs for good.
@@ -36,9 +37,15 @@ pub async fn check(app: &AppHandle) -> Result<Option<Update>> {
             "Could not check for updates. Check the network connection and try again.",
         )
     };
+    let handle = app.clone();
     let updater = app
         .updater_builder()
         .timeout(CHECK_TIMEOUT)
+        // Windows ends the process to install, without the exit event.
+        .on_before_exit(move || {
+            window::save_state(&handle);
+            handle.cleanup_before_exit();
+        })
         .build()
         .map_err(failed)?;
     let mut update = updater.check().await.map_err(failed)?;

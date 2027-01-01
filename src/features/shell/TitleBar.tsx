@@ -27,12 +27,15 @@ export function TitleBar({
   query,
   onQueryChange,
   filterDisabledReason,
+  dialogOpen,
 }: {
   viewItems: MenuAction[];
   helpItems: MenuAction[];
   query: string;
   onQueryChange: (query: string) => void;
   filterDisabledReason: string | null;
+  /** A dialog leaves the bar live for its window buttons and dragging only. */
+  dialogOpen: boolean;
 }) {
   const disabled = Boolean(filterDisabledReason);
   const version = `Version ${__APP_VERSION__}`;
@@ -40,7 +43,7 @@ export function TitleBar({
     <header className="app-titlebar" data-tauri-drag-region>
       <div className="app-titlebar-start" data-tauri-drag-region>
         <img className="app-appicon" src={icon} alt="" draggable={false} data-tauri-drag-region />
-        <div className="app-menubar">
+        <div className="app-menubar" inert={dialogOpen}>
           <BarMenu label="View">
             {viewItems.map((item) => (
               <ActionItem key={item.label} {...item} />
@@ -62,7 +65,7 @@ export function TitleBar({
           </BarMenu>
         </div>
       </div>
-      <div className="app-filter">
+      <div className="app-filter" inert={dialogOpen}>
         <input
           className="eu-input"
           type="search"

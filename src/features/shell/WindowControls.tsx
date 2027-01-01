@@ -32,11 +32,18 @@ function useMaximized() {
 function WindowButton({
   label,
   icon: Icon,
+  size,
+  strokeWidth,
+  mirrored,
   onClick,
   close,
 }: {
   label: string;
   icon: LucideIcon;
+  /** Per icon, so that they look the same size. */
+  size: number;
+  strokeWidth: number;
+  mirrored?: boolean;
   onClick: () => void;
   close?: boolean;
 }) {
@@ -50,7 +57,12 @@ function WindowButton({
         data-close={close || undefined}
         onClick={onClick}
       >
-        <Icon className="app-icon" aria-hidden />
+        <Icon
+          size={size}
+          strokeWidth={strokeWidth}
+          className={mirrored ? "-scale-x-100" : undefined}
+          aria-hidden
+        />
       </TooltipTrigger>
       <TooltipContent className="eu-tooltip" sideOffset={4}>
         {label}
@@ -63,13 +75,30 @@ export function WindowControls() {
   const maximized = useMaximized();
   return (
     <>
-      <WindowButton label="Minimize" icon={Minus} onClick={() => void minimizeWindow()} />
+      <WindowButton
+        label="Minimize"
+        icon={Minus}
+        size={14}
+        strokeWidth={2}
+        onClick={() => void minimizeWindow()}
+      />
       <WindowButton
         label={maximized ? "Restore" : "Maximize"}
         icon={maximized ? Copy : Square}
+        size={12}
+        strokeWidth={2.3}
+        // As on Windows, with the back square at the top right.
+        mirrored={maximized}
         onClick={() => void toggleMaximizeWindow()}
       />
-      <WindowButton label="Close" icon={X} onClick={() => void closeWindow()} close />
+      <WindowButton
+        label="Close"
+        icon={X}
+        size={18}
+        strokeWidth={1.6}
+        onClick={() => void closeWindow()}
+        close
+      />
     </>
   );
 }

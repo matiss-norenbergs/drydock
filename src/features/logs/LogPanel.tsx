@@ -1,3 +1,4 @@
+import { Eraser, Pause, Play } from "lucide-react";
 import { useState } from "react";
 import type { ContainerInfo } from "@/api";
 import { Button } from "@/components/ui";
@@ -24,6 +25,11 @@ export function LogPanel({ container }: { container: ContainerInfo }) {
           Follow
         </label>
         <Button onClick={() => setFrozen(frozen ? null : lines)}>
+          {frozen ? (
+            <Play className="app-icon" aria-hidden />
+          ) : (
+            <Pause className="app-icon" aria-hidden />
+          )}
           {frozen ? "Resume" : "Pause"}
         </Button>
         <Button
@@ -32,6 +38,7 @@ export function LogPanel({ container }: { container: ContainerInfo }) {
             setFrozen(frozen ? [] : null);
           }}
         >
+          <Eraser className="app-icon" aria-hidden />
           Clear view
         </Button>
       </div>

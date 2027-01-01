@@ -1,3 +1,4 @@
+import { CircleStop } from "lucide-react";
 import { useState } from "react";
 import { cancelJob } from "@/api";
 import { EvaStatusPlate, type EvaStatusTone } from "@/components/evangelion/sync/status-plate";
@@ -60,6 +61,7 @@ export function JobPanel({
           disabledReason={job.outcome ? "The job has finished" : null}
           onClick={() => void cancelJob(job.id)}
         >
+          <CircleStop className="app-icon" aria-hidden />
           Cancel job
         </Button>
       </div>

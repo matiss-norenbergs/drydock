@@ -137,14 +137,10 @@ body {
   outline-offset: -2px;
 }
 
-/* A dialog keeps the title bar live for its window buttons and for dragging.
-   The menus and the filter are dimmed with the rest of the page. */
-.eu-shell:has(.eu-dialog) :is(.app-menubar, .app-filter) {
+/* While a dialog is open the menus and the filter are inert, and dimmed with
+   the rest of the page. */
+.app-titlebar [inert] {
   opacity: 0.35;
-}
-
-.eu-shell:has(.eu-dialog) :is(.app-menubar, .app-filter) > * {
-  pointer-events: none;
 }
 
 .eu-shell .eu-dialog-backdrop {
@@ -302,6 +298,22 @@ body {
   height: 42vh;
   border-top: 1px solid var(--eu-border);
   background: var(--eu-surface);
+}
+
+.eu-shell[data-fui][data-fui][data-fui] .app-drawer .eu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.eu-shell[data-fui][data-fui][data-fui] .app-drawer-close .eu-btn {
+  width: 24px;
+  padding: 0;
 }
 
 .app-tab {

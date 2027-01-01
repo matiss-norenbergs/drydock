@@ -12,6 +12,7 @@ mod output;
 mod process;
 mod update;
 mod watch;
+mod window;
 
 use commands::AppState;
 use tauri::{Manager, RunEvent};
@@ -21,6 +22,11 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(window::state_plugin())
+        .setup(|app| {
+            window::maximize_if_new(app.handle());
+            Ok(())
+        })
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::check_environment,

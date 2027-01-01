@@ -110,9 +110,13 @@ and nothing changes: start a new run.
 Drydock draws its own title bar in place of the system's. It holds the **View**
 menu (open or close the Logs and Job output panel), the **Help** menu, the
 container filter and the window buttons. Drag its empty space to move the window,
-double-click it to maximize, and resize from the window's edges as usual. The
-window buttons and dragging keep working while a dialog is open. On Windows 11,
-hovering Maximize does not show the snap layout menu.
+double-click it to maximize, and resize from the window's edges as usual. While
+a dialog is open, the window buttons and dragging keep working and the menus and
+the filter are inactive. On Windows 11, hovering Maximize does not show the snap
+layout menu.
+
+The window opens maximized the first time. After that it opens as you left it:
+the same size, position and maximized state.
 
 The status bar at the bottom shows the engine state, how many containers are
 running, **Job output** once a job has run, the version and **Check for
