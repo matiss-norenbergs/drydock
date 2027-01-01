@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ContainerInfo, JobKind, JobRequest } from "@/api";
 import { EvaStatusPlate } from "@/components/evangelion/sync/status-plate";
 import { AppShell } from "@/components/shell-context";
-import { ToastProvider } from "@/components/toast";
+import { ToastProvider, useToast } from "@/components/toast";
 import { Button } from "@/components/ui";
 import { ContainerList } from "@/features/containers/ContainerList";
+import { useFavorites } from "@/features/containers/favorites";
 import { RowActions } from "@/features/containers/RowActions";
 import { lockKey, useActions } from "@/features/containers/useActions";
 import { useContainers } from "@/features/containers/useContainers";
@@ -33,6 +34,18 @@ function Dashboard() {
   const list = useContainers(online, check);
   const containers = list.containers ?? [];
   const actions = useActions();
+  const toast = useToast();
+  const favoritesNotSaved = useCallback(
+    () =>
+      toast({
+        tone: "emergency",
+        title: "Could not save favorites",
+        message: "The change lasts until you close the app.",
+      }),
+    [toast],
+  );
+  // Held here so it outlasts the list, which goes away while the engine is offline.
+  const favorites = useFavorites(favoritesNotSaved);
   const [logsOf, setLogsOf] = useState<ContainerInfo | null>(null);
   const jobs = useJobs();
   const [asking, setAsking] = useState<JobRequest | null>(null);
@@ -97,6 +110,8 @@ function Dashboard() {
             {list.containers ? (
               <ContainerList
                 containers={list.containers}
+                favorites={favorites.favorites}
+                onToggleFavorite={favorites.toggle}
                 renderActions={(container) => (
                   <RowActions
                     container={container}

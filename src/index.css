@@ -81,7 +81,8 @@ body {
   gap: 4px;
 }
 
-.eu-shell[data-fui] .app-actions .eu-btn {
+.eu-shell[data-fui] .app-actions .eu-btn,
+.eu-shell[data-fui] .app-star .eu-btn {
   min-height: 0;
   width: 30px;
   height: 30px;

@@ -67,7 +67,6 @@ To try the app by hand without touching your own containers, see
 | System | File | Notes |
 | --- | --- | --- |
 | Windows | `-setup.exe` | Installs for your user only. SmartScreen warns about an unknown publisher: choose **More info**, then **Run anyway**. |
-| macOS | `.dmg`, Apple silicon (`aarch64`) or Intel (`x64`) | Not notarized, so the first launch is blocked. Open **System Settings › Privacy & Security** and choose **Open Anyway**. |
 | Linux | `.AppImage` or `.deb` | Both update themselves. Updating the `.deb` asks for your password. |
 
 ## Updates
@@ -104,6 +103,17 @@ For each release:
 If a job fails, use **Re-run failed jobs**; this also works after the tag has
 been created. If `main` gets new commits before the tag is pushed, the push fails
 and nothing changes: start a new run.
+
+## Favorites
+
+The star on a row moves it to a **Favorites** group at the top, which shows each
+container's project name; press it again to move it back. Filtering and row
+actions work there as they do everywhere else.
+
+A favorite is a Compose service (all replicas of a scaled one), or the name of a
+container started outside Compose, so it survives a rebuild. It stays saved
+while the container is gone, for example between `docker compose down` and `up`.
+Favorites are stored by the app on this computer.
 
 ## What the app can do to your containers
 
@@ -152,7 +162,8 @@ job.
   or updated, because their paths are Linux paths.
 - Variables that came from the terminal that started a project are not available
   to the app.
-- No OS code signing or notarization.
+- No OS code signing.
+- No macOS build: installers are made for Windows and Linux only.
 
 ## License
 
