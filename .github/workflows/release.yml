@@ -1,28 +1,116 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, MAJOR.MINOR.PATCH without "v" (e.g. 0.2.0)'
+        required: true
+        type: string
+      notes:
+        description: 'Release notes, shown in the app (default: "Drydock v<version>")'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
+# One release at a time, whatever the version.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
 
+# Everything is in this one workflow: the tag pushed below, with GITHUB_TOKEN,
+# does not start another.
 jobs:
-  verify-tag:
+  # Refuses a bad request before anything is changed.
+  prepare:
     runs-on: ubuntu-latest
     steps:
+      - name: Require main
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Releases are run from main, not $GITHUB_REF." >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: node scripts/version.mjs check "$GITHUB_REF_NAME"
+
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          part='(0|[1-9][0-9]*)'
+          if ! [[ "$VERSION" =~ ^$part\.$part\.$part$ ]]; then
+            echo "The version must be MAJOR.MINOR.PATCH, like 1.2.3, not '$VERSION'." >&2
+            exit 1
+          fi
+          existing="$(git ls-remote --tags origin "refs/tags/v$VERSION")"
+          if [ -n "$existing" ]; then
+            echo "Tag v$VERSION already exists." >&2
+            exit 1
+          fi
+          node scripts/version.mjs check
+          current="$(node -p 'require("./package.json").version')"
+          lowest="$(printf '%s\n' "$current" "$VERSION" | sort -V | head -n 1)"
+          if [ "$VERSION" != "$current" ] && [ "$lowest" = "$VERSION" ]; then
+            echo "$VERSION is lower than the current version, $current." >&2
+            exit 1
+          fi
 
   checks:
-    needs: verify-tag
+    needs: prepare
     uses: ./.github/workflows/ci.yml
 
-  create-release:
+  # Sets the version, then pushes the commit and the annotated tag together.
+  tag:
     needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes to main and creates the tag
+    outputs:
+      tag: ${{ steps.push.outputs.tag }}
+    steps:
+      # The commit that was just checked. If main has moved on, the push fails.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: push
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          tag="v$VERSION"
+
+          # A rerun may find that the earlier attempt already pushed the tag.
+          existing="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [ -n "$existing" ]; then
+            git fetch --depth=2 origin "refs/tags/$tag"
+            commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+            parent="$(git rev-parse --verify --quiet "$commit^" || true)"
+            if [ "$commit" != "$GITHUB_SHA" ] && [ "$parent" != "$GITHUB_SHA" ]; then
+              echo "Tag $tag already exists and is not from this run." >&2
+              exit 1
+            fi
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          node scripts/version.mjs "$VERSION"
+          node scripts/version.mjs check "$tag"
+          if ! git diff --quiet; then
+            git commit --all --message "Release $tag"
+          fi
+
+          [[ "$NOTES" =~ [^[:space:]] ]] || NOTES="Drydock $tag"
+          # Keeps lines that start with "#", such as Markdown headings.
+          git tag --annotate --cleanup=whitespace --message "$NOTES" "$tag"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  create-release:
+    needs: tag
     runs-on: ubuntu-latest
     permissions:
       contents: write # creates the draft release
@@ -35,7 +123,7 @@ jobs:
       - id: draft
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.tag.outputs.tag }}
         run: |
           notes=""
           ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')"
@@ -60,7 +148,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   build:
-    needs: create-release
+    needs: [tag, create-release]
     permissions:
       contents: write # uploads to the draft release
     strategy:
@@ -79,6 +167,8 @@ jobs:
       # These jobs can read the signing key: third-party actions are pinned to
       # commits, and no build cache is restored.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -110,18 +200,21 @@ jobs:
           args: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
   verify-release:
-    needs: [create-release, build]
+    needs: [tag, create-release, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write # draft releases are only visible with write access
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
       - name: Check that latest.json covers every platform
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ needs.create-release.outputs.id }}
+          TAG: ${{ needs.tag.outputs.tag }}
         run: |
           asset="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate --jq '.[] | select(.name == "latest.json") | .id')"
           test -n "$asset" || { echo "The release has no latest.json"; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H "Accept: application/octet-stream" > latest.json
-          node scripts/check-latest-json.mjs latest.json "$GITHUB_REF_NAME"
+          node scripts/check-latest-json.mjs latest.json "$TAG"

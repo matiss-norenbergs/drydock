@@ -48,7 +48,7 @@ if (command === "check") {
       read(file).replace(pattern, (_, before) => before + command),
     );
   }
-  console.log(`Set ${command}. Commit, then tag v${command}.`);
+  console.log(`Set ${command}. To release it, run the Release workflow on GitHub.`);
 } else {
   fail("Usage: node scripts/version.mjs <x.y.z> | check [tag]");
 }
