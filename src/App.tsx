@@ -1,8 +1,9 @@
+import { CircleArrowUp, PanelBottomClose, ScrollText, SquareTerminal } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { ContainerInfo, JobKind, JobRequest } from "@/api";
-import { EvaStatusPlate } from "@/components/evangelion/sync/status-plate";
 import { AppShell } from "@/components/shell-context";
 import { ToastProvider, useToast } from "@/components/toast";
+import type { MenuAction } from "@/components/menu";
 import { Button } from "@/components/ui";
 import { ContainerList } from "@/features/containers/ContainerList";
 import { useFavorites } from "@/features/containers/favorites";
@@ -15,7 +16,9 @@ import { JobDialog } from "@/features/jobs/JobDialog";
 import { JobPanel } from "@/features/jobs/JobPanel";
 import { useJobs } from "@/features/jobs/useJobs";
 import { LogPanel } from "@/features/logs/LogPanel";
-import { UpdateControl } from "@/features/update/UpdateControl";
+import { StatusBar } from "@/features/shell/StatusBar";
+import { TitleBar } from "@/features/shell/TitleBar";
+import { useUpdate } from "@/features/update/useUpdate";
 
 export function App() {
   return (
@@ -51,6 +54,8 @@ function Dashboard() {
   const [asking, setAsking] = useState<JobRequest | null>(null);
   const [selectedJob, setSelectedJob] = useState<number | null>(null);
   const [tab, setTab] = useState<"logs" | "jobs" | null>(null);
+  const [query, setQuery] = useState("");
+  const update = useUpdate();
   const showLogs = (container: ContainerInfo) => {
     setLogsOf(container);
     setTab("logs");
@@ -70,28 +75,58 @@ function Dashboard() {
       ].filter(([, status]) => typeof status !== "string" && !status.ok)
     : [];
 
+  const hasJobs = jobs.jobs.length > 0;
+  const viewItems: MenuAction[] = [
+    {
+      label: "Logs",
+      icon: ScrollText,
+      reason: !online
+        ? "Docker is not available"
+        : logged
+          ? null
+          : "Choose Logs on a container first",
+      run: () => setTab("logs"),
+    },
+    {
+      label: "Job output",
+      icon: SquareTerminal,
+      reason: hasJobs ? null : "No job has run yet",
+      run: () => setTab("jobs"),
+    },
+    {
+      label: "Close panel",
+      icon: PanelBottomClose,
+      reason: tab ? null : "No panel is open",
+      run: () => setTab(null),
+    },
+  ];
+  const helpItems: MenuAction[] = [
+    {
+      label: "Check for updates",
+      icon: CircleArrowUp,
+      reason: update.disabledReason,
+      run: update.check,
+    },
+  ];
+  const filterDisabledReason = !environment
+    ? "Checking the environment"
+    : !online
+      ? "Filter unavailable: Docker is not available"
+      : list.containers
+        ? null
+        : list.error
+          ? "Filter unavailable: containers could not be listed"
+          : "Loading containers";
+
   return (
     <>
-      <header className="app-header flex items-center gap-4 px-4 py-3">
-        <h1 className="m-0 mr-auto text-base font-semibold tracking-[0.2em]">DRYDOCK</h1>
-        <EvaStatusPlate
-          tone={engine ? (engine.ok ? "ok" : "alert") : "neutral"}
-          label={
-            engine
-              ? engine.ok
-                ? `ENGINE ${engine.version ?? ""}`
-                : "ENGINE OFFLINE"
-              : "CHECKING"
-          }
-        />
-        {jobs.jobs.length > 0 ? <Button onClick={() => setTab("jobs")}>Job output</Button> : null}
-        {online && list.containers ? (
-          <span className="app-mono text-sm">
-            running {running} / total {containers.length}
-          </span>
-        ) : null}
-        <UpdateControl />
-      </header>
+      <TitleBar
+        viewItems={viewItems}
+        helpItems={helpItems}
+        query={query}
+        onQueryChange={setQuery}
+        filterDisabledReason={filterDisabledReason}
+      />
       <main className="min-h-0 flex-1 overflow-auto p-4">
         {error ? <ErrorText error={error} /> : null}
         {!environment ? (
@@ -110,6 +145,7 @@ function Dashboard() {
             {list.containers ? (
               <ContainerList
                 containers={list.containers}
+                query={query}
                 favorites={favorites.favorites}
                 onToggleFavorite={favorites.toggle}
                 renderActions={(container) => (
@@ -163,6 +199,14 @@ function Dashboard() {
           )}
         </aside>
       ) : null}
+      <StatusBar
+        engine={engine}
+        counts={online && list.containers ? { running, total: containers.length } : null}
+        onShowJobs={hasJobs ? () => setTab("jobs") : undefined}
+        onCheckUpdate={update.check}
+        updateDisabledReason={update.disabledReason}
+      />
+      {update.dialog}
       {actions.dialog}
       {asking ? (
         <JobDialog

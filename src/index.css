@@ -6,6 +6,8 @@
   --eva-geist: "Geist Variable";
   --eva-geist-mono: "Geist Mono Variable";
   --eva-mincho: serif;
+  --app-titlebar-height: 36px;
+  --app-statusbar-height: 26px;
 }
 
 html,
@@ -49,8 +51,130 @@ body {
   color: var(--eu-alert);
 }
 
-.app-header {
+.app-titlebar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 440px) minmax(max-content, 1fr);
+  flex: none;
+  height: var(--app-titlebar-height);
   border-bottom: 1px solid var(--eu-border-soft);
+  user-select: none;
+}
+
+.app-titlebar-start,
+.app-titlebar-end {
+  display: flex;
+  align-items: stretch;
+}
+
+.app-titlebar-end {
+  justify-content: flex-end;
+}
+
+.app-appicon {
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  margin: 0 8px 0 10px;
+}
+
+.app-menubar,
+.app-filter {
+  display: flex;
+  align-items: center;
+}
+
+.app-filter {
+  padding: 0 8px;
+}
+
+.eu-shell[data-fui] .app-filter .eu-input {
+  width: 100%;
+  height: 26px;
+  min-height: 0;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.eu-shell .app-filter .eu-input[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-menubar-trigger,
+.app-winbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--eu-ink);
+  font-size: 12px;
+}
+
+.app-menubar-trigger {
+  align-self: stretch;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.app-winbtn {
+  width: 46px;
+}
+
+.app-menubar-trigger:hover,
+.app-menubar-trigger[aria-expanded="true"],
+.app-winbtn:hover {
+  background: var(--eu-border-soft);
+}
+
+.app-winbtn[data-close]:hover {
+  background: var(--eu-alert);
+  color: var(--eu-bg);
+}
+
+/* Inside the bar, so the outline is not cut off at the window's edge. */
+.eu-shell .app-titlebar button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A dialog keeps the title bar live for its window buttons and for dragging.
+   The menus and the filter are dimmed with the rest of the page. */
+.eu-shell:has(.eu-dialog) :is(.app-menubar, .app-filter) {
+  opacity: 0.35;
+}
+
+.eu-shell:has(.eu-dialog) :is(.app-menubar, .app-filter) > * {
+  pointer-events: none;
+}
+
+.eu-shell .eu-dialog-backdrop {
+  top: var(--app-titlebar-height);
+}
+
+.app-statusbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: var(--app-statusbar-height);
+  padding: 0 10px;
+  border-top: 1px solid var(--eu-border-soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.eu-shell[data-fui] .app-statusbar .eu-sync-plate {
+  min-height: 0;
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.eu-shell[data-fui][data-fui][data-fui] .app-statusbar .eu-btn {
+  min-height: 0;
+  height: 20px;
+  padding: 0 8px;
+  font-size: 10px;
 }
 
 .app-panel {
@@ -154,14 +278,15 @@ body {
 .app-toasts {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: calc(var(--app-statusbar-height) + 12px);
   z-index: 110;
   width: min(440px, calc(100vw - 32px));
 }
 
 .eu-shell .app-dialog {
   width: min(640px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  /* Centered, so this also keeps it clear of the title bar. */
+  max-height: calc(100vh - 2 * var(--app-titlebar-height) - 16px);
   overflow: auto;
 }
 

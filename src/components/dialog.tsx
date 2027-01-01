@@ -27,6 +27,8 @@ export function ConfirmDialog({
     <Dialog
       open
       container={container}
+      // The title bar stays usable: its window buttons and dragging must work.
+      persistentElements={[".app-titlebar"]}
       onOpenChange={(open) => !open && !cancelDisabledReason && onCancel()}
     >
       <DialogBackdrop className="eu-dialog-backdrop" />

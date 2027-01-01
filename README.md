@@ -72,7 +72,8 @@ To try the app by hand without touching your own containers, see
 ## Updates
 
 A release build asks GitHub whether there is a newer version only when you choose
-**Check for updates**; it does not check at startup. Nothing is installed until
+**Check for updates**, in the status bar or the **Help** menu; it does not check
+at startup. Nothing is installed until
 you confirm, and not while a job or container action is running. Downloads are
 checked against the project's updater key. That key is not OS code signing.
 
@@ -103,6 +104,19 @@ For each release:
 If a job fails, use **Re-run failed jobs**; this also works after the tag has
 been created. If `main` gets new commits before the tag is pushed, the push fails
 and nothing changes: start a new run.
+
+## The window
+
+Drydock draws its own title bar in place of the system's. It holds the **View**
+menu (open or close the Logs and Job output panel), the **Help** menu, the
+container filter and the window buttons. Drag its empty space to move the window,
+double-click it to maximize, and resize from the window's edges as usual. The
+window buttons and dragging keep working while a dialog is open. On Windows 11,
+hovering Maximize does not show the snap layout menu.
+
+The status bar at the bottom shows the engine state, how many containers are
+running, **Job output** once a job has run, the version and **Check for
+updates**.
 
 ## Favorites
 

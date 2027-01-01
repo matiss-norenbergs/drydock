@@ -1,6 +1,7 @@
 // Typed wrappers around the Rust commands. Keep in step with model.rs.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export interface AppError {
   message: string;
@@ -144,3 +145,11 @@ export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const installUpdate = (version: string) => invoke<void>("install_update", { version });
 export const onUpdateProgress = (handler: (progress: UpdateProgress) => void) =>
   listen<UpdateProgress>("update-progress", (event) => handler(event.payload));
+
+// The window has no native title bar; these back the buttons in ours.
+export const minimizeWindow = () => getCurrentWindow().minimize();
+export const toggleMaximizeWindow = () => getCurrentWindow().toggleMaximize();
+export const closeWindow = () => getCurrentWindow().close();
+export const isWindowMaximized = () => getCurrentWindow().isMaximized();
+/** Fires on every size change, whatever caused it. */
+export const onWindowResized = (handler: () => void) => getCurrentWindow().onResized(handler);

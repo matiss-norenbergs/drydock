@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   checkUpdate,
   installUpdate,
@@ -9,7 +9,6 @@ import {
 } from "@/api";
 import { ConfirmDialog } from "@/components/dialog";
 import { useToast } from "@/components/toast";
-import { Button } from "@/components/ui";
 import { ErrorText } from "@/features/environment/EnvironmentPanel";
 
 interface Offer {
@@ -23,8 +22,11 @@ function describe({ downloaded, total }: UpdateProgress) {
     : `Downloading: ${(downloaded / 1024 / 1024).toFixed(1)} MiB`;
 }
 
-/** The current version, the manual check, and the offer to install. */
-export function UpdateControl() {
+/**
+ * The manual check and the offer to install. Used once, so that every button
+ * for it shares one check and one dialog.
+ */
+export function useUpdate() {
   const toast = useToast();
   const [checking, setChecking] = useState(false);
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -32,7 +34,11 @@ export function UpdateControl() {
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
+  const inFlight = useRef(false);
+
   const check = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setChecking(true);
     try {
       const found = await checkUpdate();
@@ -54,6 +60,7 @@ export function UpdateControl() {
         message: hint ? `${message}. ${hint}` : message,
       });
     } finally {
+      inFlight.current = false;
       setChecking(false);
     }
   };
@@ -76,35 +83,31 @@ export function UpdateControl() {
     }
   };
 
-  return (
-    <>
-      <span className="app-mono app-muted text-xs">v{__APP_VERSION__}</span>
-      <Button
-        onClick={() => void check()}
-        disabledReason={checking ? "Checking for updates" : null}
-      >
-        Check for updates
-      </Button>
-      {offer ? (
-        <ConfirmDialog
-          title={`Update to ${offer.version}?`}
-          confirmLabel="Install and restart"
-          cancelLabel="Later"
-          disabledReason={installing ? "Installing" : null}
-          cancelDisabledReason={installing ? "Installing" : null}
-          onConfirm={() => void install(offer.version)}
-          onCancel={() => setOffer(null)}
-        >
-          <p>
-            Version {offer.version} is available. You have {__APP_VERSION__}.
-          </p>
-          {offer.notes ? <pre className="app-notes">{offer.notes}</pre> : null}
-          {installing ? (
-            <p role="status">{progress ? describe(progress) : "Starting the download..."}</p>
-          ) : null}
-          {error ? <ErrorText error={error} /> : null}
-        </ConfirmDialog>
+  const dialog = offer ? (
+    <ConfirmDialog
+      title={`Update to ${offer.version}?`}
+      confirmLabel="Install and restart"
+      cancelLabel="Later"
+      disabledReason={installing ? "Installing" : null}
+      cancelDisabledReason={installing ? "Installing" : null}
+      onConfirm={() => void install(offer.version)}
+      onCancel={() => setOffer(null)}
+    >
+      <p>
+        Version {offer.version} is available. You have {__APP_VERSION__}.
+      </p>
+      {offer.notes ? <pre className="app-notes">{offer.notes}</pre> : null}
+      {installing ? (
+        <p role="status">{progress ? describe(progress) : "Starting the download..."}</p>
       ) : null}
-    </>
-  );
+      {error ? <ErrorText error={error} /> : null}
+    </ConfirmDialog>
+  ) : null;
+
+  return {
+    check: () => void check(),
+    /** Why a check cannot be started now. */
+    disabledReason: checking ? "Checking for updates" : null,
+    dialog,
+  };
 }
