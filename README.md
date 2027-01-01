@@ -67,7 +67,6 @@ To try the app by hand without touching your own containers, see
 | System | File | Notes |
 | --- | --- | --- |
 | Windows | `-setup.exe` | Installs for your user only. SmartScreen warns about an unknown publisher: choose **More info**, then **Run anyway**. |
-| macOS | `.dmg`, Apple silicon (`aarch64`) or Intel (`x64`) | Not notarized, so the first launch is blocked. Open **System Settings › Privacy & Security** and choose **Open Anyway**. |
 | Linux | `.AppImage` or `.deb` | Both update themselves. Updating the `.deb` asks for your password. |
 
 ## Updates
@@ -163,7 +162,8 @@ job.
   or updated, because their paths are Linux paths.
 - Variables that came from the terminal that started a project are not available
   to the app.
-- No OS code signing or notarization.
+- No OS code signing.
+- No macOS build: installers are made for Windows and Linux only.
 
 ## License
 
