@@ -33,7 +33,7 @@ cargo test -- --nocapture                      # in src-tauri/
 
 ## Never
 
-- Experiment on containers, images or volumes outside the fixture project (`dockerdesk-demo`).
+- Experiment on containers, images or volumes outside the fixture project (`drydock-demo`).
 - Remove containers, images, volumes or networks from the app, unless the task explicitly asks for it.
 - Build shell strings. Pass process arguments as a list.
 - Give the frontend Tauri shell, filesystem or updater permissions, or loosen the Content Security Policy.

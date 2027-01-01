@@ -200,11 +200,11 @@ function ProjectTable({
 
 export function ContainerList({
   containers,
+  query,
   favorites,
   onToggleFavorite,
   renderActions,
-}: RowContext & { containers: ContainerInfo[] }) {
-  const [query, setQuery] = useState("");
+}: RowContext & { containers: ContainerInfo[]; query: string }) {
   const root = useRef<HTMLDivElement>(null);
   const sections = useMemo(() => {
     const found = containers.filter((c) => matches(c, query));
@@ -240,14 +240,6 @@ export function ContainerList({
 
   return (
     <div ref={root}>
-      <input
-        className="eu-input mb-4"
-        type="search"
-        aria-label="Filter containers"
-        placeholder="Filter by name, project, image, port or state"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
       {sections.map((section) => (
         <ProjectTable
           key={sectionKey(section)}

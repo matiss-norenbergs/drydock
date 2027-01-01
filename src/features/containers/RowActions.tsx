@@ -1,4 +1,4 @@
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { Menu, MenuContent, MenuTrigger } from "@ui-sdk/react/menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   CircleArrowUp,
@@ -9,53 +9,15 @@ import {
   RotateCw,
   ScrollText,
   Square,
-  type LucideIcon,
 } from "lucide-react";
-import { useId } from "react";
 import type { Action, ContainerInfo, JobKind, ServiceCapability } from "@/api";
+import { ActionItem, type MenuAction } from "@/components/menu";
 import { useShellContainer } from "@/components/shell-context";
 import { Button } from "@/components/ui";
 
 const BUSY = "Another operation is running in this project";
 
-interface Item {
-  label: string;
-  /** Accessible name, which also says which container. */
-  name: string;
-  icon: LucideIcon;
-  /** Why the item is unavailable, shown under its label. */
-  reason: string | null;
-  run: () => void;
-}
-
-/** Unavailable items stay focusable, so the reason can be read from the keyboard. */
-function ActionItem({ label, name, icon: Icon, reason, run }: Item) {
-  const reasonId = useId();
-  return (
-    <MenuItem
-      value={label}
-      label={label}
-      className="app-menu-item"
-      aria-label={name}
-      aria-disabled={reason ? true : undefined}
-      aria-describedby={reason ? reasonId : undefined}
-      closeOnSelect={!reason}
-      onSelect={reason ? undefined : run}
-    >
-      <Icon className="app-icon" aria-hidden />
-      <span>
-        <span className="app-menu-label">{label}</span>
-        {reason ? (
-          <span id={reasonId} className="app-menu-reason">
-            {reason}
-          </span>
-        ) : null}
-      </span>
-    </MenuItem>
-  );
-}
-
-function MoreMenu({ containerName, items }: { containerName: string; items: Item[] }) {
+function MoreMenu({ containerName, items }: { containerName: string; items: MenuAction[] }) {
   const shell = useShellContainer() ?? undefined;
   return (
     <Menu container={shell}>
@@ -119,7 +81,7 @@ export function RowActions({
   const rebuildReason =
     updateReason ?? (capability?.has_build ? null : "This service has no build section");
 
-  const items: Item[] = [
+  const items: MenuAction[] = [
     {
       label: "Restart",
       name: `Restart ${name}`,
