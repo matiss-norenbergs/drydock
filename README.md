@@ -105,6 +105,17 @@ If a job fails, use **Re-run failed jobs**; this also works after the tag has
 been created. If `main` gets new commits before the tag is pushed, the push fails
 and nothing changes: start a new run.
 
+## Favorites
+
+The star on a row moves it to a **Favorites** group at the top, which shows each
+container's project name; press it again to move it back. Filtering and row
+actions work there as they do everywhere else.
+
+A favorite is a Compose service (all replicas of a scaled one), or the name of a
+container started outside Compose, so it survives a rebuild. It stays saved
+while the container is gone, for example between `docker compose down` and `up`.
+Favorites are stored by the app on this computer.
+
 ## What the app can do to your containers
 
 Control of Docker is close to administrator access to the computer.
