@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   checkUpdate,
   installUpdate,
@@ -28,50 +28,35 @@ export function UpdateControl() {
   const toast = useToast();
   const [checking, setChecking] = useState(false);
   const [offer, setOffer] = useState<Offer | null>(null);
-  const [asking, setAsking] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
-  /** At startup a failure, or nothing new, stays silent. */
-  const check = useCallback(
-    async (manual: boolean) => {
-      setChecking(true);
-      try {
-        const found = await checkUpdate();
-        if (found.status === "available") {
-          setOffer(found);
-          setError(null);
-          setAsking(true);
-        } else {
-          setOffer(null);
-          if (manual) {
-            toast(
-              found.status === "disabled"
-                ? { tone: "amber", title: "Update checks are off in development builds" }
-                : { tone: "mint", title: "Drydock is up to date" },
-            );
-          }
-        }
-      } catch (failure) {
-        if (manual) {
-          const { message, hint } = toAppError(failure);
-          toast({
-            tone: "emergency",
-            title: "Update check failed",
-            message: hint ? `${message}. ${hint}` : message,
-          });
-        }
-      } finally {
-        setChecking(false);
+  const check = async () => {
+    setChecking(true);
+    try {
+      const found = await checkUpdate();
+      if (found.status === "available") {
+        setError(null);
+        setOffer(found);
+      } else {
+        toast(
+          found.status === "disabled"
+            ? { tone: "amber", title: "Update checks are off in development builds" }
+            : { tone: "mint", title: "Drydock is up to date" },
+        );
       }
-    },
-    [toast],
-  );
-
-  useEffect(() => {
-    void check(false);
-  }, [check]);
+    } catch (failure) {
+      const { message, hint } = toAppError(failure);
+      toast({
+        tone: "emergency",
+        title: "Update check failed",
+        message: hint ? `${message}. ${hint}` : message,
+      });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   useEffect(() => {
     const listening = onUpdateProgress(setProgress);
@@ -95,12 +80,12 @@ export function UpdateControl() {
     <>
       <span className="app-mono app-muted text-xs">v{__APP_VERSION__}</span>
       <Button
-        onClick={() => void check(true)}
+        onClick={() => void check()}
         disabledReason={checking ? "Checking for updates" : null}
       >
         Check for updates
       </Button>
-      {offer && asking ? (
+      {offer ? (
         <ConfirmDialog
           title={`Update to ${offer.version}?`}
           confirmLabel="Install and restart"
@@ -108,7 +93,7 @@ export function UpdateControl() {
           disabledReason={installing ? "Installing" : null}
           cancelDisabledReason={installing ? "Installing" : null}
           onConfirm={() => void install(offer.version)}
-          onCancel={() => setAsking(false)}
+          onCancel={() => setOffer(null)}
         >
           <p>
             Version {offer.version} is available. You have {__APP_VERSION__}.

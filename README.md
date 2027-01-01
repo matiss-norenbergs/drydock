@@ -72,9 +72,9 @@ To try the app by hand without touching your own containers, see
 
 ## Updates
 
-A release build asks GitHub once at startup whether there is a newer version, and
-again when you choose **Check for updates**. Nothing is installed until you
-confirm, and not while a job or container action is running. Downloads are
+A release build asks GitHub whether there is a newer version only when you choose
+**Check for updates**; it does not check at startup. Nothing is installed until
+you confirm, and not while a job or container action is running. Downloads are
 checked against the project's updater key. That key is not OS code signing.
 
 ## Releasing
@@ -88,12 +88,22 @@ installed copies can never be updated again.**
 
 For each release:
 
-1. `node scripts/version.mjs 0.2.0`, commit, and push.
-2. `git tag -a v0.2.0 -m "What changed"`, then `git push origin v0.2.0`. The tag
-   message becomes the release notes shown in the app.
-3. When the Release workflow has passed, review the draft release on GitHub and
-   publish it. Installed copies see it only once it is published and not marked
-   as a pre-release.
+1. On GitHub, open **Actions › Release › Run workflow** and keep the branch on
+   `main`.
+2. Enter the version as `MAJOR.MINOR.PATCH`, without `v`. It must not be lower
+   than the current one, and its tag must not exist yet. Release notes are
+   optional; they are shown in the app and default to `Drydock v<version>`.
+3. The workflow runs the CI checks, sets the version, and pushes the tag
+   `v<version>`, with a version commit to `main` if the version changed. Then it
+   builds the installers into a draft release.
+4. When it has passed, review the draft release on GitHub and publish it.
+   Installed copies see it only once it is published and not marked as a
+   pre-release.
+5. Run `git pull` to get the version commit and the tag.
+
+If a job fails, use **Re-run failed jobs**; this also works after the tag has
+been created. If `main` gets new commits before the tag is pushed, the push fails
+and nothing changes: start a new run.
 
 ## What the app can do to your containers
 
@@ -125,7 +135,7 @@ Compose files, and cannot rebuild or update containers started with `docker run`
 
 `DOCKER_HOST` if set, otherwise the active Docker context. Only local endpoints
 are accepted. The app opens no network ports. Its only requests of its own go to
-GitHub, to check for and download [updates](#updates); Docker and Git use the
+GitHub, when you check for or install [updates](#updates); Docker and Git use the
 network when they pull.
 
 ### Trust
