@@ -1,4 +1,4 @@
-import { CircleArrowUp, PanelBottomClose, ScrollText, SquareTerminal } from "lucide-react";
+import { CircleArrowUp, PanelBottomClose, ScrollText, SquareTerminal, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { ContainerInfo, JobKind, JobRequest } from "@/api";
 import { AppShell } from "@/components/shell-context";
@@ -126,6 +126,7 @@ function Dashboard() {
         query={query}
         onQueryChange={setQuery}
         filterDisabledReason={filterDisabledReason}
+        dialogOpen={Boolean(update.dialog || actions.dialog || asking)}
       />
       <main className="min-h-0 flex-1 overflow-auto p-4">
         {error ? <ErrorText error={error} /> : null}
@@ -186,8 +187,10 @@ function Dashboard() {
                 {name === "logs" ? "Logs" : "Job output"}
               </button>
             ))}
-            <div className="mr-3 ml-auto">
-              <Button onClick={() => setTab(null)}>Close</Button>
+            <div className="app-drawer-close mr-3 ml-auto">
+              <Button aria-label="Close panel" tooltip="Close panel" onClick={() => setTab(null)}>
+                <X className="app-icon" aria-hidden />
+              </Button>
             </div>
           </div>
           {tab === "jobs" ? (
